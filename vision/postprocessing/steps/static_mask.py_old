@@ -1,0 +1,89 @@
+  
+    # Static Region Detection
+    # self.static_check_threshold = 5  # depth units
+    # self.static_check_interval = 15  # frames
+    # self.static_check_frame_count = 0
+    # self.static_trackers = np.array([])
+    # self.static_mask = None
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# def generate_static_mask(self):
+  #   if self.depth_data is not None:
+  #     self.depth_data_low_res = cv2.resize(self.depth_data, (0, 0), fx=0.1, fy=0.1, interpolation=cv2.INTER_AREA)
+
+  #     if self.depth_data_low_res_previous is not None:
+  #       depth_differences = np.abs(
+  #                             (self.depth_data_low_res - self.depth_data_low_res_previous) * # Base difference
+  #                             (1 - (self.depth_data_low_res / self.depth_data_low_res.max()))  # Larger depths have more noise, so scale threshold
+  #                           )
+  #       if self.static_trackers.size == 0:
+  #         self.static_trackers = np.zeros_like(depth_differences, dtype=np.float32)
+  #       self.static_trackers = (self.static_trackers + # Long-term tracking
+  #                               ((depth_differences < self.static_check_threshold).astype(np.int32) - 0.95) * 5.0 * # Adjustment skewed to decay
+  #                               (1.0 - np.clip(depth_differences / (3.0 * self.static_check_threshold), 0.0, 1.0)) # Multiplier based on difference magnitude
+  #                             )
+
+  #       np.clip(self.static_trackers, -30*self.static_check_threshold, 5*self.static_check_threshold, out=self.static_trackers)
+  #       self.static_mask = (self.static_trackers >= 2.5*self.static_check_threshold)
+
+  #     self.depth_data_low_res_previous = self.depth_data_low_res.copy()
+
+  
+  # def filter_static_regions(self, data, filtered_value=0):
+  #   if self.static_mask is not None:
+  #     static_mask_upscaled = cv2.resize(self.static_mask.astype(np.uint8), (data.shape[1], data.shape[0]), interpolation=cv2.INTER_NEAREST).astype(bool)
+  #     filtered_data = data.copy()
+  #     filtered_data[static_mask_upscaled] = filtered_value  # Set static regions to filtered_value
+  #     return filtered_data
+  #   return data
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Keep track of static regions
+          # self.static_check_frame_count += 1
+          # if self.static_check_frame_count >= self.static_check_interval:
+          #   self.generate_static_mask()
+          #   self.static_check_frame_count = 0
+
+          # Filter static regions from depth data
+          # if self.show_static_mask:
+          #   new_color_data = self.filter_static_regions(new_color_data, [255, 255, 255])
+
+
+
+
+
+
+
+
+
+
+
+
+
