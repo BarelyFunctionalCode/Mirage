@@ -14,16 +14,20 @@ def process_depth_data(data, previous_data):
   data = cv2.flip(data, 1)  # Flip horizontally for mirror effect
   data = data.astype(np.uint16)
 
-  # Apply morphological opening to remove small noise
-  kern1d = cv2.getGaussianKernel(5, 1)
-  kernel5 = np.outer(kern1d, kern1d)
-  data = cv2.morphologyEx(data, cv2.MORPH_OPEN, kernel5)
+  # Invalidate depth values greater than 2000
+  data[data > 2000] = 2000
 
-  # Invalidate depth values greater than 2047
-  data[data > 2047] = 2047
+  # Apply a median filter to smooth the depth data
+  data = cv2.medianBlur(data, 5)
+
+
+  # Apply morphological opening to remove small noise
+  kernel5 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5))
+  data = cv2.morphologyEx(data, cv2.MORPH_OPEN, kernel5)
+  data = cv2.morphologyEx(data, cv2.MORPH_CLOSE, kernel5)
   
   # Reduce values of depths to intervals of 50mm
-  data = (data // 50) * 50
+  # data = (data // 50) * 50
 
   # Interpolate missing depth values
   iterations = 8
@@ -32,24 +36,23 @@ def process_depth_data(data, previous_data):
   # Mask for invalid pixels only within valid region
   # row 20-470, col 20-600
   # rows, cols = np.ogrid[0:data.shape[0], 0:data.shape[1]]
-  invalid_mask = (data == 0) #& (rows >= 20) & (rows < 470) & (cols >= 20) & (cols < 600)
+  invalid_mask = (data == 0)
 
   invalid_pixel_data = np.zeros_like(data, dtype=np.uint8)
 
   for _ in range(iterations):
     # print(len(data[invalid_mask]), "invalid pixels before interpolation", "block size:", block_size, "iteration:", _)
     invalid_pixel_data[invalid_mask] += 1
-    kern1d = cv2.getGaussianKernel(int(block_size), 1)
-    kernel = np.outer(kern1d, kern1d)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(int(block_size), int(block_size)))
     downsampled_maxes = cv2.dilate(data, kernel)
     larger_mask = downsampled_maxes > data
     combined_mask = invalid_mask & larger_mask
     data[combined_mask] = downsampled_maxes[combined_mask]
-    invalid_mask = (data == 0) #& (rows >= 20) & (rows < 470) & (cols >= 20) & (cols < 600)
+    invalid_mask = (data == 0)
 
     block_size += 2  # Increase block size for next iteration
 
-  data = cv2.dilate(data, cv2.getGaussianKernel(9, 1), iterations=1)
+  # data = cv2.dilate(data, cv2.getGaussianKernel(9, 1), iterations=1)
 
   # Get a copy of the depth data before historical smoothing
   presmoothed_data = data.copy()
@@ -66,9 +69,6 @@ def process_depth_data(data, previous_data):
     max_depth = np.max(previous_data)
     weight = np.clip((max_depth - difference_map) / max_depth, 0, 0.5)
     data = (weight * data + (1 - weight) * previous_data).astype(np.uint16)
-
-  # Apply a median filter to smooth the depth data
-  data = cv2.medianBlur(data, 5)
 
   # np.savetxt("invalid_pixel_data.txt", invalid_pixel_data, fmt='%d')
 
