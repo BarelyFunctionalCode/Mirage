@@ -4,8 +4,8 @@ import cv2
 # https://opencv24-python-tutorials.readthedocs.io/en/latest/py_tutorials/py_imgproc/py_contours/py_table_of_contents_contours/py_table_of_contents_contours.html
 
 
-valid_frames_threshold = 30
-max_valid_frames = 100
+valid_frames_threshold = 80
+max_valid_frames = 300
 
 
 input_keys = ['contours', 'depth']

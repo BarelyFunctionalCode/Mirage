@@ -257,9 +257,8 @@ class Vision:
               contour_debug_data = cv2.applyColorMap(contour_debug_data, cv2.COLORMAP_JET)
             contour_debug_data = contour_debug_data.astype(np.uint8)
             contour_debug_data = cv2.resize(contour_debug_data, (640, 480))
-            # alpha = 0.95
-            # cv2.addWeighted(contour_debug_data, alpha, new_color_data, 1 - alpha, 0, new_color_data)
-            new_color_data = contour_debug_data
+            alpha = 0.5
+            cv2.addWeighted(contour_debug_data, alpha, new_color_data, 1 - alpha, 0, new_color_data)
 
         contours = self.data.get('contours', None)
         if contours is not None:
