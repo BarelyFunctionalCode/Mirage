@@ -20,15 +20,11 @@ def process_depth_data(data, previous_data):
   # Apply a median filter to smooth the depth data
   data = cv2.medianBlur(data, 5)
 
-
   # Apply morphological opening to remove small noise
   kernel5 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5))
   data = cv2.morphologyEx(data, cv2.MORPH_OPEN, kernel5)
   data = cv2.morphologyEx(data, cv2.MORPH_CLOSE, kernel5)
   
-  # Reduce values of depths to intervals of 50mm
-  # data = (data // 50) * 50
-
   # Interpolate missing depth values
   iterations = 8
   block_size = 3
@@ -52,7 +48,7 @@ def process_depth_data(data, previous_data):
 
     block_size += 2  # Increase block size for next iteration
 
-  # data = cv2.dilate(data, cv2.getGaussianKernel(9, 1), iterations=1)
+  # data = cv2.dilate(data, kernel5, iterations=1)
 
   # Get a copy of the depth data before historical smoothing
   presmoothed_data = data.copy()

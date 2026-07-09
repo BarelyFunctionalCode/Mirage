@@ -3,7 +3,7 @@ import cv2
 
 input_keys = ['depth_presmoothed']
 def process(inputs):
-  inputs = {key: inputs[key] for key in input_keys if key in inputs}
+  inputs = {key: inputs[key] for key in input_keys if key in inputs and inputs[key] is not None}
   if len(inputs) != len(input_keys):
     return None, None
   

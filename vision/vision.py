@@ -47,6 +47,7 @@ class Vision:
     self.feature_flags = {
       'contours': True,
       'hand_detection': True,
+      'guestures': True,
       'static_mask': False,
       'colorized_depth': self.visual_flags['overlay_depth'],
     }
@@ -56,6 +57,8 @@ class Vision:
       'color': None,
       'depth': None,
     }
+    self.screen_rotation = 0
+
     self.metadata_text = ""
     self.metadata_canvas = np.full((37, 640, 3), (255, 255, 255), dtype=np.uint8)
 
@@ -282,6 +285,7 @@ class Vision:
           for hand in hand_detection:
             if hand is not None and hand['valid']:
               position = hand['position']
+              direction = hand['hand_direction']
               fingers = hand['fingers']
               area = hand['area']
               depth = hand['depth']
@@ -293,6 +297,7 @@ class Vision:
                 cv2.putText(hand_outlines, str(int(length)), (far[0], far[1] + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 2)
                 cv2.putText(hand_outlines, str(int(start_end_distance)), (far[0], far[1] + 40), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
               cv2.circle(hand_outlines, position, 5, (255, 255, 0), -1)
+              cv2.line(hand_outlines, position, (int(position[0] + direction[0] * 50), int(position[1] + direction[1] * 50)), (255, 255, 0), 2)
               cv2.putText(hand_outlines, f"Area: {area}", (position[0], position[1] - 200), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 2)
               cv2.putText(hand_outlines, f"Depth: {depth}", (position[0], position[1] - 220), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 2)
               cv2.putText(hand_outlines, f"Fingers: {fingers}", (position[0], position[1] - 240), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 2)
@@ -300,6 +305,18 @@ class Vision:
           # cv2.drawContours(hand_outlines, [hand['contour'] for hand in hand_detection], -1, (0, 255, 0), 1)
           outline_mask = np.any(hand_outlines != [0, 0, 0], axis=-1)
           new_color_data[outline_mask] = hand_outlines[outline_mask]
+
+      guestures = self.data.get('guestures', None)
+      if guestures is not None and 'hand_rotate' in guestures:
+        hand_rotate = guestures['hand_rotate']
+        print(f"Hand Rotate: {hand_rotate:.4f} rad")
+        self.screen_rotation -= hand_rotate
+
+
+      size = new_color_data.shape
+      rows, cols = size[0], size[1]
+      M = cv2.getRotationMatrix2D((cols/2,rows/2), np.degrees(self.screen_rotation), 1)
+      new_color_data = cv2.warpAffine(new_color_data, M, (cols, rows))
 
       # Set final image
       self.current_frame = new_color_data

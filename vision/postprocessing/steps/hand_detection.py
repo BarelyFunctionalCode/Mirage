@@ -53,6 +53,7 @@ def process(inputs):
 
       palm_radius = None
       finger_defects = []
+      finger_directions = np.array([])
       fingers = 0
       try:
         # Get indices of convex hull points, then calculate convexity defects
@@ -79,6 +80,7 @@ def process(inputs):
             if palm_finger_alignment < 0.5:
               continue # Ignore defects that are not aligned with the palm center
 
+
             if length < 20 or length > 100:
               continue # Ignore defects that are too short or too long to be fingers
 
@@ -92,6 +94,8 @@ def process(inputs):
               continue # Ignore defects that are too far from the palm center
 
             fingers += 1
+            finger_direction = (direction + palm_direction) / 2
+            finger_directions = np.vstack([finger_directions, finger_direction]) if finger_directions.size else np.array([finger_direction])
             finger_defects.append((start, end, far, length, start_end_distance))
             
           if fingers > 0:
@@ -101,9 +105,14 @@ def process(inputs):
       except Exception as e:
         print(f"Error processing convexity defects: {e}")
 
+      new_hand_direction = np.mean(finger_directions, axis=0) if finger_directions.size else np.array([0, 0])
+      if 'hand_direction' in hand_data:
+        new_hand_direction = hand_data['hand_direction'] * 0.85 + new_hand_direction * 0.15
+
       hand_data.update({
-        'fingers': fingers,
-        'finger_defects': finger_defects
+        'fingers': min(fingers, 5),
+        'finger_defects': finger_defects,
+        'hand_direction': new_hand_direction
       })
       if hand_index is not None:
         previous_hand_data[hand_index] = hand_data
@@ -120,6 +129,4 @@ def process(inputs):
       hand_data['valid'] = hand_data['valid_frames'] > valid_frames_threshold
   outputs = [hand_data for hand_data in previous_hand_data if hand_data['valid_frames'] > 0]
   
-  if len(outputs) == 0:
-    outputs = None
   return outputs, None

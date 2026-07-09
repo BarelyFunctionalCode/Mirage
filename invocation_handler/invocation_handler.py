@@ -49,9 +49,9 @@ class InvocationHandler:
 
   def stop(self):
     self.keep_running = False
+    self.queue_consumer_thread.join()
     self.object_update_process.terminate()
     self.object_update_process.join()
-    self.queue_consumer_thread.join()
 
   def add(self, position, size, color):
     obj = Object(position, size, color)
