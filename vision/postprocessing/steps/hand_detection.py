@@ -21,7 +21,7 @@ def process(inputs):
   for contour in sorted(inputs['contours'], key=cv2.contourArea, reverse=True):
     try:
       area = cv2.contourArea(contour)
-      if area < 5000 or area > 30000:
+      if area < 5000 or area > 20000:
         continue
 
       moments = cv2.moments(contour)
@@ -68,7 +68,16 @@ def process(inputs):
 
             midpoint = ( (start[0] + end[0]) //2 , (start[1] + end[1]) //2 )
             start_end_distance = np.linalg.norm( np.array(start) - np.array(end) )
+            finger_vector = np.array(midpoint) - np.array(far)
             length = np.linalg.norm( np.array(midpoint) - np.array(far) ) # better estimate of finger length
+            direction = finger_vector / length if length > 0 else np.array([0, 0])
+
+            palm_vector = np.array(far) - np.array(position)
+            palm_direction = palm_vector / np.linalg.norm(palm_vector) if np.linalg.norm(palm_vector) > 0 else np.array([0, 0])
+
+            palm_finger_alignment = np.dot(palm_direction, direction)
+            if palm_finger_alignment < 0.5:
+              continue # Ignore defects that are not aligned with the palm center
 
             if length < 20 or length > 100:
               continue # Ignore defects that are too short or too long to be fingers
