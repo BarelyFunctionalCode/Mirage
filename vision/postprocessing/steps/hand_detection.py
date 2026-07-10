@@ -30,6 +30,7 @@ def process(inputs):
       hand_index = None
       hand_data = {
         'valid_frames': 10,
+        'valid': False
       }
       if len(previous_hand_data) > 0:
         for i, prev_hand in enumerate(previous_hand_data):
@@ -44,7 +45,7 @@ def process(inputs):
       # epsilon = 0.005*cv2.arcLength(contour, True)
       # contour = cv2.approxPolyDP(contour, epsilon,True)
       hand_data.update({
-        'contour': contour,
+        # 'contour': contour,
         'position': position,
         'area': area,
         'depth': inputs['depth'][position[1], position[0]] if inputs['depth'] is not None else None,
@@ -79,7 +80,6 @@ def process(inputs):
             palm_finger_alignment = np.dot(palm_direction, direction)
             if palm_finger_alignment < 0.5:
               continue # Ignore defects that are not aligned with the palm center
-
 
             if length < 20 or length > 100:
               continue # Ignore defects that are too short or too long to be fingers
@@ -124,9 +124,8 @@ def process(inputs):
       continue
   
   for hand_data in previous_hand_data:
-    if 'valid_frames' in hand_data:
-      hand_data['valid_frames'] -= 1
-      hand_data['valid'] = hand_data['valid_frames'] > valid_frames_threshold
+    hand_data['valid_frames'] -= 1
+    hand_data['valid'] = hand_data['valid_frames'] > valid_frames_threshold
   outputs = [hand_data for hand_data in previous_hand_data if hand_data['valid_frames'] > 0]
   
   return outputs, None

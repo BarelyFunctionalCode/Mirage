@@ -47,9 +47,9 @@ class Vision:
     self.feature_flags = {
       'contours': True,
       'hand_detection': True,
-      'guestures': True,
       'static_mask': False,
       'colorized_depth': self.visual_flags['overlay_depth'],
+      'scene_metadata': True,
     }
 
     # Data Storage
@@ -220,6 +220,9 @@ class Vision:
       self.updated_frame = False
       return self.current_frame
     return None
+  
+  def get_hand_data(self):
+    return self.data.get('hand_detection', None)
 
   def process_loop(self):
     if not self.is_paused:
@@ -305,18 +308,6 @@ class Vision:
           # cv2.drawContours(hand_outlines, [hand['contour'] for hand in hand_detection], -1, (0, 255, 0), 1)
           outline_mask = np.any(hand_outlines != [0, 0, 0], axis=-1)
           new_color_data[outline_mask] = hand_outlines[outline_mask]
-
-      guestures = self.data.get('guestures', None)
-      if guestures is not None and 'hand_rotate' in guestures:
-        hand_rotate = guestures['hand_rotate']
-        print(f"Hand Rotate: {hand_rotate:.4f} rad")
-        self.screen_rotation -= hand_rotate
-
-
-      size = new_color_data.shape
-      rows, cols = size[0], size[1]
-      M = cv2.getRotationMatrix2D((cols/2,rows/2), np.degrees(self.screen_rotation), 1)
-      new_color_data = cv2.warpAffine(new_color_data, M, (cols, rows))
 
       # Set final image
       self.current_frame = new_color_data
