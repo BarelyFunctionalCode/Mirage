@@ -33,13 +33,10 @@ class InvocationHandler:
         self.already_updated_objects.clear()  # Clear the set of already updated objects for the new frame
         
       if scene_metadata is not None:
-        hands = scene_metadata.get('hands')
-        if hands is not None:
-          for hand in hands:
-            # Update the tracker ball's position based on the hand's position
-            tracker_ball = self.get_invocation('HandTracker')
-            if tracker_ball:
-              tracker_ball.update_tracker_position(hand['position'], 1000)
+        for obj in self.objects:
+          required_keys = getattr(obj, 'required_scene_metadata_keys', [])
+          if all(key in scene_metadata for key in required_keys):
+            obj.update_scene_metadata({key: scene_metadata[key] for key in required_keys})
       
       delta_time = time.time() - self.last_update_time
       self.last_update_time = time.time()

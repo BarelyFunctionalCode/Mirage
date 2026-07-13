@@ -1,40 +1,65 @@
-import time
 import numpy as np
 import cv2
 
+from invocation_handler.math import Vector3
+
+GRAVITY = 3
+
+
 class Object:
-  def __init__(self, name, position):
+  def __init__(self, name, position, **kwargs):
     self.name = name
-    self.position = np.array(position).astype(np.float64)
-    self.orbital_offset = np.zeros(3)
-    self.target_position = np.array(position)
+
+    self.last_cartesian_position = Vector3(position)
+    self.cartesian_position = Vector3(position)
+    self.target_cartesian_position = Vector3(self.cartesian_position)
     self.move_speed = 0.1 
-    self.orbit_target = np.array(position).astype(np.float64)
+
+    self.orbital_offset = Vector3.zero
+    self.orbit_vector = Vector3.right
+    self.orbit_radius = 0
+    self.orbit_speed = 0
+
+    self.use_gravity = kwargs.get('use_gravity', False)
+    self.drag = kwargs.get('drag', 0.05)
+    self.mass = kwargs.get('mass', 1.0)
+    self.bounciness = kwargs.get('bounciness', 1.0)
+    self.gravity_modifier = kwargs.get('gravity_modifier', 1.0)
+    self.max_speed = kwargs.get('max_speed', 300.0)
+    self.acceleration = Vector3.zero
+    self.velocity = Vector3.zero
+    self.position = Vector3(position)
+
     self.frame = None
 
-    self.rotation_offset = -1
-
-  def move_to(self, new_position, speed=100):
-    self.target_position = np.array(new_position)
-    self.move_speed = speed
-
-  def orbit_around(self, angle_degrees, radius, rotation_offset=0):
-    if self.rotation_offset == -1:
-      self.rotation_offset = rotation_offset
-    angle_radians = (time.time() * (angle_degrees * np.pi / 180.0)) % (2 * np.pi) + self.rotation_offset
-    print(angle_radians)
-    orbit_x = radius * np.cos(angle_radians)
-    orbit_z = radius * np.sin(angle_radians)
-    self.orbital_offset = np.array([orbit_x, 0, orbit_z])
-
   def update(self, delta_time):
-    direction = (self.target_position - self.position) * [1.0, 1.0, 10.0]
-    distance = np.linalg.norm(direction)
-    if distance > 0:
-      direction_normalized = direction / distance
-      step = min(self.move_speed * delta_time, distance)
-      self.position += direction_normalized * step
+    if self.orbit_radius > 0:
+      orbital_vector_direction = self.orbital_offset.normalized if self.orbital_offset.magnitude > 0 else Vector3.right
+      new_orbital_vector = orbital_vector_direction * self.orbit_radius
+      self.orbital_offset = Vector3.rotate(new_orbital_vector, Vector3.zero, Vector3.up, np.radians(self.orbit_speed) * delta_time)
+
+    self.physics_update(delta_time)
+    self.position = self.cartesian_position + self.orbital_offset
   
+  # Basic Physics Simulation
+  def physics_update(self, delta_time):
+    # Gravity constant acceleration
+    if self.use_gravity:
+      self.acceleration += Vector3.down * GRAVITY * self.gravity_modifier
+
+    # Calculate velocity based off of acceleration and drag
+    self.velocity += self.acceleration * delta_time
+    self.velocity -= self.velocity * self.drag
+    self.velocity = Vector3.clamp_magnitude(self.velocity, self.max_speed)
+    self.last_cartesian_position = Vector3(self.cartesian_position)
+    self.cartesian_position += self.velocity * delta_time
+
+    self.acceleration = Vector3.zero
+    
+  # Apply a force to the object (acceleration = force / mass)
+  def apply_force(self, force):
+    self.acceleration += force / self.mass
+
   def render(self, base_frame, depth_data):
     base_mask = np.any(self.frame != [0, 0, 0], axis=-1)
     background_mask = (depth_data >= self.position[2])

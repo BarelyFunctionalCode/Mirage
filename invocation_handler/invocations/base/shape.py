@@ -19,7 +19,7 @@ class Shape(Object):
 
   def _generate_frame(self):
     frame = np.zeros((480, 640, 3), dtype=np.uint8)
-    round_position = np.round(self.position).astype(np.int16)
+    round_position = np.round(self.position._vec).astype(np.int16)
     size_depth_adjusted = (self.size * (1.0 - (round_position[2] / 2000.0))).astype(np.int16)
 
     if self.shape == "rectangle":
